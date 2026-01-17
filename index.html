@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pedidos Tarjetas ENTEL Bolivia</title>
+<style>
+:root{
+    --celeste:#3fa9f5;
+    --celeste-suave:#d9eefc;
+    --negro:#000;
+    --blanco:#fff;
+}
+body{
+    font-family:"Segoe UI", Arial, sans-serif;
+    background:#eef6fc;
+    padding:10px;
+}
+.container{
+    background:var(--blanco);
+    max-width:500px;
+    margin:auto;
+    padding:15px;
+    border-radius:8px;
+    border:2px solid var(--celeste);
+    box-shadow:0 2px 6px rgba(0,0,0,.1);
+}
+h2{
+    text-align:center;
+    color:#0077c8;
+    font-size:18px;
+    margin:5px 0 10px;
+}
+h3{
+    color:#0077c8;
+    font-size:15px;
+    margin-top:12px;
+    border-bottom:1px solid var(--celeste);
+}
+label{
+    font-size:13px;
+    font-weight:600;
+}
+input{
+    width:100%;
+    padding:6px;
+    font-size:13px;
+    border:1px solid var(--negro);
+    border-radius:4px;
+}
+.form-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+.table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:12px;
+    font-size:13px;
+}
+.table th,.table td{
+    border:1px solid var(--negro);
+    padding:5px;
+    text-align:center;
+}
+.table th{
+    background:var(--celeste-suave);
+}
+.table input{
+    width:95px;
+    padding:4px;
+    text-align:center;
+}
+.buttons{
+    display:flex;
+    gap:8px;
+    margin-top:10px;
+    flex-wrap:wrap;
+}
+button{
+    flex:1;
+    padding:8px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+    font-size:13px;
+}
+.calcular{ background:#0077c8; color:#fff; }
+.limpiar{ background:#999; color:#fff; }
+.whatsapp{ background:#25D366; color:#fff; }
+
+pre{
+    background:#f9fbfd;
+    padding:10px;
+    border:1px solid var(--negro);
+    border-radius:5px;
+    font-size:12.5px;
+    white-space:pre-wrap;
+}
+
+@media(max-width:480px){
+    .table input{ width:55px; }
+    h2{ font-size:16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Formulario de Pedido ENTEL</h2>
+
+    <div class="form-grid">
+        <div>
+            <label>Nombre del Mayorista</label>
+            <input id="nombre" placeholder="Ej. Juan Nicolás Condori">
+        </div>
+        <div>
+            <label>NIT</label>
+            <input id="nit" placeholder="Ej. 4208902010">
+        </div>
+    </div>
+
+    <h3>Cantidades</h3>
+    <table class="table">
+        <tr>
+            <th>Tarjeta</th>
+            <th>Cantidad</th>
+        </tr>
+        <tr><td>10 Bs</td><td><input type="number" id="q10"></td></tr>
+        <tr><td>15 Bs</td><td><input type="number" id="q15"></td></tr>
+        <tr><td>30 Bs</td><td><input type="number" id="q30"></td></tr>
+        <tr><td>50 Bs</td><td><input type="number" id="q50"></td></tr>
+        <tr><td>100 Bs</td><td><input type="number" id="q100"></td></tr>
+    </table>
+
+    <div class="buttons">
+        <button class="calcular" onclick="calcular()">Calcular</button>
+        <button class="limpiar" onclick="limpiar()">Limpiar</button>
+        <button class="whatsapp" onclick="enviarWhatsApp()">WhatsApp</button>
+    </div>
+
+    <h3>Resumen</h3>
+    <div id="resultado"></div>
+</div>
+
+<script>
+const tarjetas = {
+    10: { corte: 10, comision: 0.083 },
+    15: { corte: 15, comision: 0.09 },
+    30: { corte: 30, comision: 0.104 },
+    50: { corte: 50, comision: 0.1044 },
+    100:{ corte: 100,comision: 0.1044 }
+};
+
+let mensajeFinal = "";
+
+function formato(num){
+    return num.toLocaleString("es-BO",{minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function calcular(){
+    let nombre = nombreInput().value;
+    let nit = nitInput().value;
+
+    let cantidades = {
+        10: parseInt(q10.value)||0,
+        15: parseInt(q15.value)||0,
+        30: parseInt(q30.value)||0,
+        50: parseInt(q50.value)||0,
+        100: parseInt(q100.value)||0
+    };
+
+    let totalBs=0, totalComision=0, totalCancelar=0;
+    let detalle="";
+
+    for(let t in cantidades){
+        let cant=cantidades[t];
+        if(cant>0){
+            let monto=cant*tarjetas[t].corte;
+            let com=monto*tarjetas[t].comision;
+            let cancelar=monto-com;
+
+            totalBs+=monto;
+            totalComision+=com;
+            totalCancelar+=cancelar;
+
+            detalle+=`. TH ${t} Bs - ${cant} u. → A cancelar: ${formato(cancelar)} Bs\n`;
+        }
+    }
+
+    mensajeFinal =
+`Pedido de ${nombre}
+NIT: ${nit}
+
+${detalle}
+-----------------------------
+Total Bs.: ${formato(totalBs)} Bs
+Comisión total: ${formato(totalComision)} Bs
+Total a cancelar: ${formato(totalCancelar)} Bs`;
+
+    resultado.innerHTML=`<pre>${mensajeFinal}</pre>`;
+}
+
+function limpiar(){
+    nombreInput().value="";
+    nitInput().value="";
+    q10.value=""; q15.value=""; q30.value=""; q50.value=""; q100.value="";
+    resultado.innerHTML="";
+    mensajeFinal="";
+}
+
+function enviarWhatsApp(){
+    if(mensajeFinal===""){
+        alert("Primero calcule el pedido.");
+        return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(mensajeFinal)}`,"_blank");
+}
+
+function nombreInput(){ return document.getElementById("nombre"); }
+function nitInput(){ return document.getElementById("nit"); }
+</script>
+
+</body>
+</html>
